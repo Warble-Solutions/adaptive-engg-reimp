@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { BROCHURES, type Brochure } from "@/lib/content";
+import { isGibberishLead } from "@/lib/leadFilter";
 import { loadProfile, saveProfile, submitLead, triggerDownload, validators, type Profile } from "@/lib/leads";
 import Icon from "./Icon";
 import s from "./BrochureModal.module.css";
@@ -66,16 +67,22 @@ export function BrochureProvider({ children }: { children: React.ReactNode }) {
       phone: vals.phone.trim(),
       city: vals.city.trim(),
     };
-    // Lead is recorded (or queued offline) – download is never blocked.
-    await submitLead({
-      formType: "brochure",
+    const junk = isGibberishLead({
       ...profile,
-      brochure: item.title,
-      message: vals.message.trim(),
-      consent: vals.consent ? "Yes" : "No",
-      website: vals.website,
+      requireCompany: true,
     });
-    saveProfile(profile);
+    // Let the visitor download the brochure either way, but only log & save real leads (skip "123", "abc", etc.)
+    if (!junk) {
+      await submitLead({
+        formType: "brochure",
+        ...profile,
+        brochure: item.title,
+        message: vals.message.trim(),
+        consent: vals.consent ? "Yes" : "No",
+        website: vals.website,
+      });
+      saveProfile(profile);
+    }
     triggerDownload(item.file);
     setBusy(false);
     setDone(true);

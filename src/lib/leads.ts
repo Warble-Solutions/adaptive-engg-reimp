@@ -2,6 +2,14 @@
 // Includes automatic endpoint failover and an offline queue so leads on flaky Wi-Fi are never lost.
 
 import { trackEvent } from "./analytics";
+import {
+  isGibberishCompany,
+  isGibberishEmail,
+  isGibberishLead,
+  isGibberishName,
+  isGibberishOptionalText,
+  isGibberishPhone,
+} from "./leadFilter";
 
 export type LeadType = "enquiry" | "brochure";
 
@@ -82,8 +90,12 @@ function writeQueue(q: Record<string, string>[]) {
 }
 
 /** Submits a lead. Resolves `{ queued: true }` if saved locally for later sync, or `{ ok: false, error }` if the script rejected it. */
-export async function submitLead(p: LeadPayload): Promise<{ ok: boolean; queued: boolean; error?: string }> {
+export async function submitLead(p: LeadPayload): Promise<{ ok: boolean; queued: boolean; filtered?: boolean; error?: string }> {
   if (p.website) return { ok: true, queued: false }; // bot
+  // Silently drop gibberish / placeholder leads so fake data never enters Google Sheets or emails
+  if (isGibberishLead(p)) {
+    return { ok: true, queued: false, filtered: true };
+  }
   const data: Record<string, string> = {
     ...Object.fromEntries(Object.entries(p).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)])),
     page: p.page || (typeof window !== "undefined" ? window.location.pathname : ""),
@@ -149,7 +161,7 @@ export function loadProfile(): Profile | null {
   }
 }
 
-// ---- Validation shared by forms ----
+// ---- Basic format validation (used by BrochureModal so downloads aren't blocked by strict checks) ----
 export const validators = {
   fullName: (v: string) => v.trim().length >= 2 || "Please enter your name",
   company: (v: string) => v.trim().length >= 1 || "Please enter your company",
@@ -157,6 +169,36 @@ export const validators = {
   phone: (v: string) =>
     (/^[+()\-\s\d]{7,20}$/.test(v.trim()) && v.replace(/\D/g, "").length >= 7) || "Please enter a valid phone number",
   required: (v: string) => v.trim().length > 0 || "This field is required",
+};
+
+// ---- Strict anti-gibberish validation (used by Contact Enquiry & Careers forms) ----
+export const strictValidators = {
+  fullName: (v: string) => {
+    if (v.trim().length < 2) return "Please enter your full name";
+    if (isGibberishName(v)) return "Please enter a real full name (letters only)";
+    return true as const;
+  },
+  company: (v: string) => {
+    if (v.trim().length < 2) return "Please enter your company name";
+    if (isGibberishCompany(v)) return "Please enter a valid company or organisation name";
+    return true as const;
+  },
+  email: (v: string) => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim())) return "Please enter a valid email";
+    if (isGibberishEmail(v)) return "Please enter your real work or personal email";
+    return true as const;
+  },
+  phone: (v: string) => {
+    if (!/^[+()\-\s\d]{10,20}$/.test(v.trim()) || v.replace(/\D/g, "").length < 10) {
+      return "Please enter a valid 10-digit phone number";
+    }
+    if (isGibberishPhone(v)) return "Please enter a real phone number";
+    return true as const;
+  },
+  designation: (v: string) =>
+    !v.trim() || !isGibberishOptionalText(v, "designation") || "Please enter a valid designation",
+  city: (v: string) =>
+    !v.trim() || !isGibberishOptionalText(v, "city") || "Please enter a valid city name",
 };
 
 export function triggerDownload(url: string) {

@@ -5,6 +5,7 @@ import {
   getGoogleSheetId,
   getServiceAccountCreds,
 } from "@/lib/googleSheets";
+import { isGibberishLead } from "@/lib/leadFilter";
 
 export const runtime = "nodejs";
 
@@ -105,6 +106,23 @@ export async function POST(req: Request) {
     // Honeypot – silently ignore bots
     if (p.website) {
       return NextResponse.json({ result: "success" });
+    }
+
+    // Silently ignore gibberish / placeholder entries ("123", "abc", "asdf", "test@test.com", etc.)
+    // so fake entries never clutter the Google Sheet or trigger emails.
+    const isCareer = Boolean(p.position || p.resumeData);
+    if (
+      isGibberishLead({
+        fullName: p.fullName,
+        company: p.company,
+        designation: p.designation,
+        city: p.city,
+        email: p.email,
+        phone: p.phone,
+        requireCompany: !isCareer,
+      })
+    ) {
+      return NextResponse.json({ result: "success", filtered: true });
     }
 
     const smtp = createTransport();

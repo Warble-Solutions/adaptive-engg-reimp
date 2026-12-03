@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { COMPANY, INTEREST_OPTIONS } from "@/lib/content";
-import { saveProfile, submitLead, validators } from "@/lib/leads";
+import { saveProfile, strictValidators, submitLead } from "@/lib/leads";
 import Icon from "./Icon";
 
 type Values = {
@@ -48,10 +48,12 @@ export default function EnquiryForm({ idPrefix = "enquiry" }: { idPrefix?: strin
     const chk = (k: keyof Values, r: true | string) => {
       if (r !== true) e[k] = r;
     };
-    chk("fullName", validators.fullName(v.fullName));
-    chk("company", validators.company(v.company));
-    chk("email", validators.email(v.email));
-    chk("phone", validators.phone(v.phone));
+    chk("fullName", strictValidators.fullName(v.fullName));
+    chk("company", strictValidators.company(v.company));
+    chk("designation", strictValidators.designation(v.designation));
+    chk("email", strictValidators.email(v.email));
+    chk("phone", strictValidators.phone(v.phone));
+    chk("city", strictValidators.city(v.city));
     if (!v.interest) e.interest = "Please choose an option";
     if (!v.consent) e.consent = "Please provide consent so we can contact you";
     setErrors(e);
@@ -151,9 +153,10 @@ export default function EnquiryForm({ idPrefix = "enquiry" }: { idPrefix?: strin
           <input className="input" autoComplete="organization" value={v.company} onChange={(e) => set("company", e.target.value)} {...F("company")} />
           {err("company")}
         </div>
-        <div className="field">
+        <div className={`field ${errors.designation ? "invalid" : ""}`}>
           <label htmlFor={`${idPrefix}-designation`}>Designation</label>
           <input className="input" autoComplete="organization-title" value={v.designation} onChange={(e) => set("designation", e.target.value)} {...F("designation")} />
+          {err("designation")}
         </div>
         <div className={`field ${errors.email ? "invalid" : ""}`}>
           <label htmlFor={`${idPrefix}-email`}>
@@ -169,9 +172,10 @@ export default function EnquiryForm({ idPrefix = "enquiry" }: { idPrefix?: strin
           <input className="input" type="tel" inputMode="tel" autoComplete="tel" value={v.phone} onChange={(e) => set("phone", e.target.value)} {...F("phone")} />
           {err("phone")}
         </div>
-        <div className="field">
+        <div className={`field ${errors.city ? "invalid" : ""}`}>
           <label htmlFor={`${idPrefix}-city`}>City</label>
           <input className="input" autoComplete="address-level2" value={v.city} onChange={(e) => set("city", e.target.value)} {...F("city")} />
+          {err("city")}
         </div>
         <div className={`field full ${errors.interest ? "invalid" : ""}`}>
           <label htmlFor={`${idPrefix}-interest`}>

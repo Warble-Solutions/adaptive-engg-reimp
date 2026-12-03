@@ -4,7 +4,7 @@ import { useState } from "react";
 import { trackEvent } from "@/lib/analytics";
 import { COMPANY } from "@/lib/content";
 import { JOBS } from "@/lib/careers";
-import { validators } from "@/lib/leads";
+import { strictValidators } from "@/lib/leads";
 import Icon from "./Icon";
 
 // Google Apps Script web app (see /apps-script/Code.gs & /apps-script/careers.gs).
@@ -71,9 +71,10 @@ export default function ApplyForm({ defaultPosition = "", idPrefix = "apply" }: 
       if (r !== true) e[k] = r;
     };
     if (!v.position) e.position = "Please choose a position";
-    chk("fullName", validators.fullName(v.fullName));
-    chk("email", validators.email(v.email));
-    chk("phone", validators.phone(v.phone));
+    chk("fullName", strictValidators.fullName(v.fullName));
+    chk("email", strictValidators.email(v.email));
+    chk("phone", strictValidators.phone(v.phone));
+    chk("city", strictValidators.city(v.city));
     chk("resume", fileProblem(resume, "resume"));
     if (cover) chk("coverLetter", fileProblem(cover, "cover letter")); // optional
     setErrors(e);
@@ -199,9 +200,10 @@ export default function ApplyForm({ defaultPosition = "", idPrefix = "apply" }: 
           <input className="input" type="tel" inputMode="tel" autoComplete="tel" value={v.phone} onChange={(e) => set("phone", e.target.value)} {...F("phone")} />
           {err("phone")}
         </div>
-        <div className="field">
+        <div className={`field ${errors.city ? "invalid" : ""}`}>
           <label htmlFor={`${idPrefix}-city`}>Current city</label>
           <input className="input" autoComplete="address-level2" value={v.city} onChange={(e) => set("city", e.target.value)} {...F("city")} />
+          {err("city")}
         </div>
         <div className="field full">
           <label htmlFor={`${idPrefix}-experience`}>Total experience (years)</label>
