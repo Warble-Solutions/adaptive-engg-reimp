@@ -23,13 +23,13 @@ export type LeadPayload = {
 
 const SHEET_ENDPOINT =
   process.env.NEXT_PUBLIC_SHEET_ENDPOINT ||
-  "https://script.google.com/macros/s/AKfycbwR-KCBcuaandvVGdd6zU40FIdxKlh254xI3a-GhEIHqRPCSGHZjm0uTDeeCokC8NeA/exec";
+  "https://script.google.com/macros/s/AKfycbyLsS1qsRlsa_j59j5Wp2jzVHFanC5jI3VbNtKdYDsXVXh0AHDtqslCIpsddUX8_YtT/exec";
 
 const CAREERS_ENDPOINT =
   process.env.NEXT_PUBLIC_CAREERS_ENDPOINT ||
-  "https://script.google.com/macros/s/AKfycbwResOie7Udp8xPXEYPG_Y6Mq-_mxSaIQKnXCdxhxxn6matRmAO0cnqDr6PnS3gtIfaNA/exec";
+  "https://script.google.com/macros/s/AKfycbwZ48ka-hTMLj01gQWbyiTXgX3SqJOd9hgpBORKOJQYkgmsJWHSpYqTJminsYNH1aMoqg/exec";
 
-const ENDPOINTS = Array.from(new Set([SHEET_ENDPOINT, CAREERS_ENDPOINT].filter(Boolean)));
+const ENDPOINTS = Array.from(new Set(["/api/forms/", SHEET_ENDPOINT, CAREERS_ENDPOINT].filter(Boolean)));
 
 const QUEUE_KEY = "aepl_lead_queue_v1";
 const PROFILE_KEY = "aepl_lead_profile_v1";

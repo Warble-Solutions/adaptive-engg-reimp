@@ -7,17 +7,18 @@ import { JOBS } from "@/lib/careers";
 import { validators } from "@/lib/leads";
 import Icon from "./Icon";
 
-// Google Apps Script web app (see /apps-script/careers.gs & /apps-script/Code.gs). It emails the application,
-// with resume + cover letter attached, to the HR recipients configured in that script.
-const CAREERS_ENDPOINT =
-  process.env.NEXT_PUBLIC_CAREERS_ENDPOINT ||
-  "https://script.google.com/macros/s/AKfycbwResOie7Udp8xPXEYPG_Y6Mq-_mxSaIQKnXCdxhxxn6matRmAO0cnqDr6PnS3gtIfaNA/exec";
-
+// Google Apps Script web app (see /apps-script/Code.gs & /apps-script/careers.gs).
+// Primary: SHEET_ENDPOINT (saves Resume & Cover Letter to Google Drive, logs to "Job Applications" sheet tab, and emails HR).
+// Failover: CAREERS_ENDPOINT (emails HR if primary endpoint is unreachable).
 const SHEET_ENDPOINT =
   process.env.NEXT_PUBLIC_SHEET_ENDPOINT ||
-  "https://script.google.com/macros/s/AKfycbwR-KCBcuaandvVGdd6zU40FIdxKlh254xI3a-GhEIHqRPCSGHZjm0uTDeeCokC8NeA/exec";
+  "https://script.google.com/macros/s/AKfycbyLsS1qsRlsa_j59j5Wp2jzVHFanC5jI3VbNtKdYDsXVXh0AHDtqslCIpsddUX8_YtT/exec";
 
-const ENDPOINTS = Array.from(new Set([CAREERS_ENDPOINT, SHEET_ENDPOINT].filter(Boolean)));
+const CAREERS_ENDPOINT =
+  process.env.NEXT_PUBLIC_CAREERS_ENDPOINT ||
+  "https://script.google.com/macros/s/AKfycbwZ48ka-hTMLj01gQWbyiTXgX3SqJOd9hgpBORKOJQYkgmsJWHSpYqTJminsYNH1aMoqg/exec";
+
+const ENDPOINTS = Array.from(new Set(["/api/forms/", SHEET_ENDPOINT, CAREERS_ENDPOINT].filter(Boolean)));
 
 const MAX_BYTES = 3 * 1024 * 1024; // per file
 const ALLOWED = [".pdf", ".doc", ".docx"];
@@ -104,6 +105,7 @@ export default function ApplyForm({ defaultPosition = "", idPrefix = "apply" }: 
         ...(cover ? { coverLetterName: cover.name, coverLetterType: cover.type, coverLetterData: coverData } : {}),
         page: window.location.pathname,
         submittedAt: new Date().toISOString(),
+        userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "",
       };
       // URL-encoded body = "simple" CORS request → no preflight; Apps Script returns JSON.
       let lastErr: unknown;
